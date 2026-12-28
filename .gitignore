@@ -12,6 +12,8 @@ downloads/
 watch/
 grafana/
 mariadb/
+prometheus-data/
+letsencrypt/
 mongo/
 mysql/
 postgres/

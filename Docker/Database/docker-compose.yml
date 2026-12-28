@@ -1,9 +1,10 @@
-version: "3.9"
-
+# Host ports bind to BIND_ADDRESS (127.0.0.1 by default) so databases are not exposed to the network.
+# Set BIND_ADDRESS=0.0.0.0 in .env only if other hosts need direct access.
 services:
   postgres:
-    image: postgres:${POSTGRES_TAG:-latest}
+    image: postgres:${POSTGRES_TAG:-17}
     container_name: ${POSTGRES_NAME:-postgres}
+    restart: unless-stopped
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-user}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-password}
@@ -11,24 +12,34 @@ services:
     volumes:
       - "${POSTGRES_DATA_PATH:-./data}:/var/lib/postgresql/data"
     ports:
-      - "${POSTGRES_PORT_HOST:-5432}:5432"
+      - "${BIND_ADDRESS:-127.0.0.1}:${POSTGRES_PORT_HOST:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - dbnet
 
   pgadmin:
     image: dpage/pgadmin4:${PGADMIN_TAG:-latest}
     container_name: ${PGADMIN_NAME:-pgadmin}
+    restart: unless-stopped
     environment:
       - PGADMIN_DEFAULT_EMAIL=${PGADMIN_EMAIL:-admin@admin.com}
       - PGADMIN_DEFAULT_PASSWORD=${PGADMIN_PASSWORD:-admin}
     ports:
-      - "${PGADMIN_PORT_HOST:-8081}:80"
+      - "${BIND_ADDRESS:-127.0.0.1}:${PGADMIN_PORT_HOST:-8081}:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - dbnet
 
   mariadb:
-    image: mariadb:${MARIADB_TAG:-latest}
+    image: mariadb:${MARIADB_TAG:-11.8}
     container_name: ${MARIADB_NAME:-mariadb}
+    restart: unless-stopped
     environment:
       - MYSQL_ROOT_PASSWORD=${MARIADB_ROOT_PASSWORD:-rootpass}
       - MYSQL_DATABASE=${MARIADB_DATABASE:-mariadb}
@@ -37,44 +48,63 @@ services:
     volumes:
       - "${MARIADB_DATA_PATH:-./mariadb}:/var/lib/mysql"
     ports:
-      - "${MARIADB_PORT_HOST:-3306}:3306"
+      - "${BIND_ADDRESS:-127.0.0.1}:${MARIADB_PORT_HOST:-3306}:3306"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - dbnet
 
   redis:
-    image: redis:${REDIS_TAG:-latest}
+    image: redis:${REDIS_TAG:-8}
     container_name: ${REDIS_NAME:-redis}
+    restart: unless-stopped
     ports:
-      - "${REDIS_PORT_HOST:-6379}:6379"
+      - "${BIND_ADDRESS:-127.0.0.1}:${REDIS_PORT_HOST:-6379}:6379"
     volumes:
       - "${REDIS_DATA_PATH:-./redis}:/data"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - dbnet
 
   adminer:
     image: adminer:${ADMINER_TAG:-latest}
     container_name: ${ADMINER_NAME:-adminer}
+    restart: unless-stopped
     ports:
-      - "${ADMINER_PORT_HOST:-8080}:8080"
+      - "${BIND_ADDRESS:-127.0.0.1}:${ADMINER_PORT_HOST:-8080}:8080"
     networks:
       - dbnet
 
   mongodb:
-    image: mongo:${MONGO_TAG:-latest}
+    image: mongo:${MONGO_TAG:-8}
     container_name: ${MONGO_NAME:-mongodb}
+    restart: unless-stopped
     environment:
       - MONGO_INITDB_ROOT_USERNAME=${MONGO_ROOT_USER:-root}
       - MONGO_INITDB_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD:-password}
     volumes:
       - "${MONGO_DATA_PATH:-./mongo}:/data/db"
     ports:
-      - "${MONGO_PORT_HOST:-27017}:27017"
+      - "${BIND_ADDRESS:-127.0.0.1}:${MONGO_PORT_HOST:-27017}:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - dbnet
 
   mysql:
-    image: mysql:${MYSQL_TAG:-latest}
+    image: mysql:${MYSQL_TAG:-8.4}
     container_name: ${MYSQL_NAME:-mysql}
+    restart: unless-stopped
     environment:
       - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-rootpass}
       - MYSQL_DATABASE=${MYSQL_DATABASE:-mysqldb}
@@ -83,25 +113,35 @@ services:
     volumes:
       - "${MYSQL_DATA_PATH:-./mysql}:/var/lib/mysql"
     ports:
-      - "${MYSQL_PORT_HOST:-3307}:3306"
+      - "${BIND_ADDRESS:-127.0.0.1}:${MYSQL_PORT_HOST:-3307}:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - dbnet
 
   phpmyadmin:
     image: phpmyadmin:${PHPMYADMIN_TAG:-latest}
     container_name: ${PHPMYADMIN_NAME:-phpmyadmin}
+    restart: unless-stopped
     environment:
       - PMA_HOST=${MYSQL_NAME:-mysql}
       - PMA_USER=${MYSQL_USER:-user}
       - PMA_PASSWORD=${MYSQL_PASSWORD:-password}
     ports:
-      - "${PHPMYADMIN_PORT_HOST:-8082}:80"
+      - "${BIND_ADDRESS:-127.0.0.1}:${PHPMYADMIN_PORT_HOST:-8082}:80"
+    depends_on:
+      mysql:
+        condition: service_healthy
     networks:
       - dbnet
 
   influxdb:
-    image: influxdb:${INFLUXDB_TAG:-latest}
+    image: influxdb:${INFLUXDB_TAG:-1.11}
     container_name: ${INFLUXDB_NAME:-influxdb}
+    restart: unless-stopped
     environment:
       - INFLUXDB_DB=${INFLUXDB_DB:-influx}
       - INFLUXDB_ADMIN_USER=${INFLUXDB_ADMIN_USER:-admin}
@@ -109,13 +149,14 @@ services:
     volumes:
       - "${INFLUXDB_DATA_PATH:-./influxdb}:/var/lib/influxdb"
     ports:
-      - "${INFLUXDB_PORT_HOST:-8086}:8086"
+      - "${BIND_ADDRESS:-127.0.0.1}:${INFLUXDB_PORT_HOST:-8086}:8086"
     networks:
       - dbnet
 
   timescaledb:
-    image: timescale/timescaledb:${TIMESCALEDB_TAG:-latest}-pg14
+    image: timescale/timescaledb:${TIMESCALEDB_TAG:-latest-pg17}
     container_name: ${TIMESCALEDB_NAME:-timescaledb}
+    restart: unless-stopped
     environment:
       - POSTGRES_USER=${TIMESCALEDB_USER:-user}
       - POSTGRES_PASSWORD=${TIMESCALEDB_PASSWORD:-password}
@@ -123,7 +164,12 @@ services:
     volumes:
       - "${TIMESCALEDB_DATA_PATH:-./timescaledb}:/var/lib/postgresql/data"
     ports:
-      - "${TIMESCALEDB_PORT_HOST:-5433}:5432"
+      - "${BIND_ADDRESS:-127.0.0.1}:${TIMESCALEDB_PORT_HOST:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - dbnet
 

@@ -10,16 +10,28 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: validate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Python dependencies
-        run: python3 -m pip install --upgrade pyyaml
+        run: python3 -m pip install --upgrade pyyaml yamllint
 
+      - name: Lint YAML
+        run: yamllint -f github -c .yamllint.yml .
+
+      # Fails on invalid Compose files, Compose warnings, missing env vars,
+      # untagged images, obsolete `version:` keys and inline secret placeholders.
       - name: Validate templates
         run: bash tools/validate.sh

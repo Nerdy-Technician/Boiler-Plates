@@ -15,49 +15,45 @@ PodGrab is a versatile podcast downloader designed to simplify the process of ma
 
 To get started with PodGrab, you can follow the installation instructions below. Once installed, you can access the PodGrab interface by opening your browser and navigating to `http://localhost:8787`.
 
-
-
 ## 🐳 Docker Install
 
-If you prefer to use Docker for installation, you can utilize the provided Docker template:
+This folder includes a [Docker Compose template](docker-compose.yml):
 
 ```bash
-sudo mkdir -p /srv/Media/PodGrab/data 
-
+sudo mkdir -p /srv/Media/PodGrab
 cd /srv/Media/PodGrab
-
-wget https://raw.githubusercontent.com/Brandon-Roff/Boiler-Plates/main/Docker/Media/PodGrab/docker-compose.yml
+wget https://raw.githubusercontent.com/Nerdy-Technician/Boiler-Plates/main/Docker/Media/PodGrab/docker-compose.yml
+nano docker-compose.yml
 ```
 
-After downloading the Docker Compose file, you can configure it according to your preferences:
+The template looks like this:
 
 ```yaml
-version: "2.1"
 services:
   podgrab:
     image: akhilrex/podgrab:latest
     container_name: Podcasts
+    restart: unless-stopped
     environment:
       - CHECK_FREQUENCY=240
-#      - PASSWORD=$PASSWORD   ## Uncomment to enable basic authentication, username = podgrab
-      - PGID=123 #Specify Group ID
-      - PUID=456 # Specify UID
+      # - PASSWORD=change-me # Uncomment to enable basic auth (username: podgrab)
+      - PUID=1000 # Host user ID (run `id -u`)
+      - PGID=1000 # Host group ID (run `id -g`)
+    ports:
+      - "8787:8080"
     volumes:
       - ./data:/config
-      - ./Podcasts:/assets #Change Left Location to your podcast location
-    ports:
-      - 8787:8080
-    restart: unless-stopped
+      - ./Podcasts:/assets # Change the left side to your podcast folder
 ```
 
-Remember to adjust the values to match your system configuration. Once configured, you can start the PodGrab container:
+Adjust the values to match your system, then start the container:
 
 ```bash
-sudo docker-compose up -d 
-````
+sudo docker compose up -d
+```
 
-Ensure that the necessary ports are open:
+If you use UFW, allow the web UI port:
 
 ```bash
- ufw allow 8787/tcp
- ```
+sudo ufw allow 8787/tcp
+```

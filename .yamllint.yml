@@ -1,0 +1,15 @@
+extends: default
+
+rules:
+  # Compose files and workflows rarely start with '---'.
+  document-start: disable
+  # Long image tags, labels and commands are common in templates.
+  line-length: disable
+  # GitHub Actions uses `on:` as a key.
+  truthy:
+    check-keys: false
+  comments:
+    min-spaces-from-content: 1
+  indentation:
+    spaces: 2
+    indent-sequences: consistent

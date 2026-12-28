@@ -1,0 +1,15 @@
+services:
+  podgrab:
+    image: akhilrex/podgrab:latest
+    container_name: Podcasts
+    restart: unless-stopped
+    environment:
+      - CHECK_FREQUENCY=240
+      # - PASSWORD=change-me # Uncomment to enable basic auth (username: podgrab)
+      - PUID=1000 # Host user ID (run `id -u`)
+      - PGID=1000 # Host group ID (run `id -g`)
+    ports:
+      - "8787:8080"
+    volumes:
+      - ./data:/config
+      - ./Podcasts:/assets # Change the left side to your podcast folder

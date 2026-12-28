@@ -1,22 +1,25 @@
-version: '3.3'
 services:
-   drawio:
-    container_name: Draw.io
-    image: jgraph/drawio:latest
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/ || exit 1"]
+  drawio:
+    image: jgraph/drawio:${DRAWIO_TAG:-latest}
+    container_name: ${DRAWIO_NAME:-Draw.io}
+    restart: on-failure:5
     mem_limit: 4g
     cpu_shares: 768
     security_opt:
       - no-new-privileges:true
-    restart: on-failure:5
     ports:
-      - 8082:8080
-    networks:
-      - Office
+      - "${DRAWIO_PORT_HOST:-8082}:8080"
     volumes:
-      - ./draw-io_data:/data
+      - "${DRAWIO_DATA_PATH:-./draw-io_data}:/data"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - office
 
 networks:
-  Office:
+  office:
+    name: ${NETWORK_NAME:-Office}
     external: true

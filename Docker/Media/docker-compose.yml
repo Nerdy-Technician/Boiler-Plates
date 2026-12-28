@@ -1,8 +1,6 @@
-version: "3.9"
-
 services:
   Sonarr:
-    image: ghcr.io/linuxserver/sonarr:${SONARR_TAG:-latest}
+    image: lscr.io/linuxserver/sonarr:${SONARR_TAG:-latest}
     container_name: ${SONARR_NAME:-sonarr}
     hostname: ${SONARR_HOSTNAME:-sonarr}
     restart: always
@@ -21,7 +19,7 @@ services:
       # Optional: bind host /etc/hosts
       # - "${HOSTS_FILE:-/etc/hosts}:/etc/hosts"
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8989/health"]
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8989/ping"]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -29,7 +27,7 @@ services:
       - media
 
   Radarr:
-    image: lscr.io/linuxserver/radarr:${RADARR_TAG:-nightly}
+    image: lscr.io/linuxserver/radarr:${RADARR_TAG:-latest}
     container_name: ${RADARR_NAME:-radarr}
     hostname: ${RADARR_HOSTNAME:-radarr}
     restart: always
@@ -47,7 +45,7 @@ services:
       - "${ARCHIVE_PATH}:/Archive"
       # - "${HOSTS_FILE:-/etc/hosts}:/etc/hosts"
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:7878/health"]
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:7878/ping"]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -87,7 +85,7 @@ services:
       - "${BACKUP_PATH}:/backup"
       # - "${HOSTS_FILE:-/etc/hosts}:/etc/hosts"
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:6767/health"]
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:6767/"]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -133,7 +131,7 @@ services:
       - "${BACKUP_PATH}:/backup"
       - "${HOSTS_FILE:-/etc/hosts}:/etc/hosts"
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:9696/health"]
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:9696/ping"]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -170,7 +168,7 @@ services:
       - TZ=${TZ}
       - PGID=${OVERSEERR_PGID}
       - PUID=${OVERSEERR_PUID}
-      - LOG_LEVEL=${OVERSEERR_LOG_LEVEL:-debug}
+      - LOG_LEVEL=${OVERSEERR_LOG_LEVEL:-info}
     ports:
       - "${OVERSEERR_PORT_HOST:-5055}:5055"
     volumes:
@@ -241,7 +239,9 @@ services:
       - media
 
   ytdl-mongo-db:
-    image: mongo:${MONGO_TAG:-4}
+    # MongoDB 4.x is end-of-life. Existing data cannot jump straight to a newer major:
+    # upgrade one major at a time (4.4 -> 5.0 -> 6.0 -> 7.0), setting featureCompatibilityVersion each step.
+    image: mongo:${MONGO_TAG:-4.4}
     container_name: ${YTDL_MONGO_NAME:-ytdl_mongo}
     restart: always
     logging:

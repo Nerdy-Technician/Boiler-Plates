@@ -1,28 +1,29 @@
----
 services:
   transmission:
     image: lscr.io/linuxserver/transmission:latest
     container_name: Transmission-Bittorrent
     hostname: Transmission-Bittorrent
-    healthcheck: # Docker Health check
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:9091/transmission/web/"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
+    restart: unless-stopped
     environment:
       - TZ=Europe/London
+      - PUID=1000 # Host user ID (run `id -u`)
+      - PGID=1000 # Host group ID (run `id -g`)
       - TRANSMISSION_WEB_HOME= # optional
-      - USER= # optional
+      - USER= # optional, strongly recommended if the UI is reachable from other hosts
       - PASS= # optional
       - WHITELIST= # optional
       - PEERPORT= # optional
       - HOST_WHITELIST= # optional
+    ports:
+      - "9091:9091"
+      - "51413:51413"
+      - "51413:51413/udp"
     volumes:
       - ./config:/config
       - ./downloads:/downloads
       - ./watch:/watch
-    ports:
-      - 9091:9091
-      - 51413:51413
-      - 51413:51413/udp
-    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:9091/transmission/web/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5

@@ -1,70 +1,85 @@
-version: '3.3'
 services:
-   redis:
-    image: redis
-    container_name: "Nextcloud-REDIS"
-    hostname: "Nextcloud-REDIS"
-    healthcheck:
-     test: ["CMD-SHELL", "redis-cli ping || exit 1"]
-    volumes:
-      - ./redis:/data:rw
-    environment:
-      TZ: Europe/London
+  redis:
+    image: redis:${REDIS_TAG:-8}
+    container_name: ${REDIS_NAME:-Nextcloud-REDIS}
+    hostname: ${REDIS_NAME:-Nextcloud-REDIS}
     restart: unless-stopped
-    networks:
-      - Office
-
-   mariadb:
-    container_name: Nextcloud-DB
-    hostname: Nextcloud-DB
-    image: mariadb:11.2.3-jammy
+    environment:
+      - TZ=${TZ:-Europe/London}
     volumes:
-      - ./db:/var/lib/mysql:rw
-    environment:
-      - MYSQL_ROOT_PASSWORD=<root_password>
-      - MYSQL_PASSWORD=<password>
-      - MYSQL_DATABASE=Cloud
-      - MYSQL_USER=<username>
-      - TZ=Europe/London
-      - MARIADB_AUTO_UPGRADE=1
-    restart: always
-    depends_on:
-      - redis
-    ports:
-      - 3307:3306
-    networks:
-      - Office
-
-   nextcloud:
-    container_name: Nextcloud
-    ports:
-      - 8080:80
-    environment:
-      - REDIS_HOST=Nextcloud-REDIS
-      - NEXTCLOUD_TRUSTED_DOMAINS=<your_domain>
-      - TRUSTED_PROXIES=<your_domain>
-      - OVERWRITEHOST=<your_domain>
-      - OVERWRITEPROTOCOL=https
-      - MYSQL_PASSWORD=<password>
-      - MYSQL_DATABASE=Cloud
-      - MYSQL_USER=<username>
-      - MYSQL_HOST=Nextcloud-DB
+      - "${REDIS_DATA_PATH:-./redis}:/data"
     healthcheck:
-     test: curl -f http://localhost:80/ || exit 1
-    volumes:
-      - ./html:/var/www/html:rw
-      - ./custom_apps:/var/www/html/custom_apps:rw
-      - ./config:/var/www/html/config:rw
-      - /mnt/Cloud:/var/www/html/data:rw
-      - ./themes:/var/www/html/themes:rw
-    image: nextcloud:latest
-    restart: always
-    depends_on:
-      - mariadb
-      - redis
+      test: ["CMD-SHELL", "redis-cli ping || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
     networks:
-      - Office
+      - office
+
+  mariadb:
+    image: mariadb:${MARIADB_TAG:-11.8}
+    container_name: ${MARIADB_NAME:-Nextcloud-DB}
+    hostname: ${MARIADB_NAME:-Nextcloud-DB}
+    restart: unless-stopped
+    # Settings recommended by the Nextcloud admin manual.
+    command: --transaction-isolation=READ-COMMITTED --log-bin=binlog --binlog-format=ROW
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-nextcloud}
+      - MYSQL_USER=${MYSQL_USER:-nextcloud}
+      - TZ=${TZ:-Europe/London}
+      - MARIADB_AUTO_UPGRADE=1
+    volumes:
+      - "${MARIADB_DATA_PATH:-./db}:/var/lib/mysql"
+    # No host port: Nextcloud reaches the database over the shared network.
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - office
+
+  nextcloud:
+    # Nextcloud cannot skip major versions when upgrading; bump this one major at a time.
+    image: nextcloud:${NEXTCLOUD_TAG:-35}
+    container_name: ${NEXTCLOUD_NAME:-Nextcloud}
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "${NEXTCLOUD_PORT_HOST:-8080}:80"
+    environment:
+      - REDIS_HOST=${REDIS_NAME:-Nextcloud-REDIS}
+      - MYSQL_HOST=${MARIADB_NAME:-Nextcloud-DB}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-nextcloud}
+      - MYSQL_USER=${MYSQL_USER:-nextcloud}
+      - NEXTCLOUD_TRUSTED_DOMAINS=${NEXTCLOUD_DOMAIN}
+      - OVERWRITEHOST=${NEXTCLOUD_DOMAIN}
+      - OVERWRITEPROTOCOL=https
+      - TRUSTED_PROXIES=${NEXTCLOUD_TRUSTED_PROXIES}
+    volumes:
+      - "${NEXTCLOUD_HTML_PATH:-./html}:/var/www/html"
+      - "${NEXTCLOUD_CUSTOM_APPS_PATH:-./custom_apps}:/var/www/html/custom_apps"
+      - "${NEXTCLOUD_CONFIG_PATH:-./config}:/var/www/html/config"
+      - "${NEXTCLOUD_DATA_PATH:-/mnt/Cloud}:/var/www/html/data"
+      - "${NEXTCLOUD_THEMES_PATH:-./themes}:/var/www/html/themes"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:80/status.php || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    networks:
+      - office
 
 networks:
-  Office:
+  office:
+    name: ${NETWORK_NAME:-Office}
     external: true

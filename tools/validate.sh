@@ -30,42 +30,68 @@ PY
   done < <(find . -path './.git' -prune -o -type f \( -name '*.yml' -o -name '*.yaml' \) -print0 | sort -z)
 }
 
+compose_files() {
+  find Docker -name 'docker-compose.y*ml' -print0 | sort -z
+}
+
 compose_config_check() {
+  local compose
   if docker compose version >/dev/null 2>&1; then
-    log "checking Docker Compose configs"
-    while IFS= read -r -d '' file; do
-      dir=$(dirname "$file")
-      base=$(basename "$file")
-      (
-        cd "$dir"
-        if [ -f .env.example ]; then
-          set -a
-          . ./.env.example
-          set +a
-        fi
-        docker compose -f "$base" config --quiet
-      )
-      printf '%s\n' "$file"
-    done < <(find Docker -name 'docker-compose.y*ml' -print0 | sort -z)
+    compose=(docker compose)
   elif command -v docker-compose >/dev/null 2>&1; then
-    log "checking Docker Compose configs with docker-compose"
-    while IFS= read -r -d '' file; do
-      dir=$(dirname "$file")
-      base=$(basename "$file")
-      (
-        cd "$dir"
-        if [ -f .env.example ]; then
-          set -a
-          . ./.env.example
-          set +a
-        fi
-        docker-compose -f "$base" config --quiet
-      )
-      printf '%s\n' "$file"
-    done < <(find Docker -name 'docker-compose.y*ml' -print0 | sort -z)
+    compose=(docker-compose)
   else
     log "skipping Docker Compose config check; compose is not installed"
+    return
   fi
+
+  log "checking Docker Compose configs with ${compose[*]}"
+  while IFS= read -r -d '' file; do
+    dir=$(dirname "$file")
+    base=$(basename "$file")
+    if ! output=$(
+      cd "$dir"
+      if [ -f .env.example ]; then
+        set -a
+        # shellcheck disable=SC1091
+        . ./.env.example
+        set +a
+      fi
+      "${compose[@]}" -f "$base" config --quiet 2>&1
+    ); then
+      printf '%s\n' "$output" >&2
+      fail "$file is not a valid Compose file"
+      continue
+    fi
+    # Treat Compose warnings (obsolete keys, unset variables, ...) as errors.
+    if grep -qi 'warn' <<<"$output"; then
+      printf '%s\n' "$output" >&2
+      fail "$file produced Compose warnings"
+      continue
+    fi
+    printf '%s\n' "$file"
+  done < <(compose_files)
+}
+
+policy_check() {
+  log "checking template conventions"
+  while IFS= read -r -d '' file; do
+    if grep -Eq '^version:' "$file"; then
+      fail "$file uses the obsolete top-level 'version:' key"
+    fi
+    # Every image needs an explicit tag (a literal or a ${VAR:-default}).
+    while IFS= read -r image; do
+      ref=${image##*/}
+      case "$ref" in
+        *:*) ;;
+        *) fail "$file uses image '$image' without a tag" ;;
+      esac
+    done < <(sed -nE 's/^[[:space:]]+image:[[:space:]]*"?([^"#[:space:]]+)"?.*/\1/p' "$file")
+    # Secrets belong in .env.example, not inline placeholders.
+    if grep -Eq '(PASSWORD|SECRET|TOKEN)[A-Z_]*=<[^>]+>' "$file"; then
+      fail "$file has inline secret placeholders; move them to .env.example"
+    fi
+  done < <(compose_files)
 }
 
 env_check() {
@@ -96,27 +122,32 @@ env_check() {
     fi
 
     for var in "${required_vars[@]}"; do
-      if printf '%s\n' "${optional_vars[@]}" | grep -qx "$var"; then
+      if grep -qx "$var" < <(printf '%s\n' "${optional_vars[@]}"); then
         continue
       fi
       if ! grep -Eq "^${var}=" "$env_file"; then
         fail "$env_file is missing $var used by $compose_file"
       fi
     done
-  done < <(find Docker -name 'docker-compose.y*ml' -print0 | sort -z)
+  done < <(compose_files)
 }
 
 filename_check() {
   log "checking template filenames"
-  if find Docker -name '.env-example' | grep -q .; then
+  if [ -n "$(find Docker -name '.env-example')" ]; then
     find Docker -name '.env-example' -print >&2
     fail "use .env.example instead of .env-example"
+  fi
+  if [ -n "$(find Docker -name 'docker-compose.yaml')" ]; then
+    find Docker -name 'docker-compose.yaml' -print >&2
+    fail "use docker-compose.yml instead of docker-compose.yaml"
   fi
 }
 
 if [ "${CHECK_ENV_ONLY:-0}" = "1" ]; then
   env_check
   filename_check
+  policy_check
 elif [ "${CHECK_YAML_ONLY:-0}" = "1" ]; then
   yaml_check
 else
@@ -124,6 +155,7 @@ else
   compose_config_check
   env_check
   filename_check
+  policy_check
 fi
 
 if [ "$failures" -gt 0 ]; then
