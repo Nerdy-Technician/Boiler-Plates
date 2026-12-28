@@ -1,23 +1,26 @@
-version: '3.3'
 services:
-
-   documentserver:
-       container_name: OnlyOffice
-       ports:
-           - '8467:80'
-       volumes:
-           - './onlyoffice-logs:/var/log/onlyoffice'
-           - './onlyoffice-data:/var/www/onlyoffice/Data'
-       environment:
-           - JWT_ENABLED=true
-           - JWT_SECRET=<jwt_secret>
-       restart: always
-       image: onlyoffice/documentserver
-       healthcheck:
-            test: curl -f http://localhost:80/ || exit 1
-       networks:
-           - Office
+  documentserver:
+    image: onlyoffice/documentserver:${ONLYOFFICE_TAG:-latest}
+    container_name: ${ONLYOFFICE_NAME:-OnlyOffice}
+    restart: unless-stopped
+    ports:
+      - "${ONLYOFFICE_PORT_HOST:-8081}:80"
+    environment:
+      - JWT_ENABLED=true
+      - JWT_SECRET=${ONLYOFFICE_JWT_SECRET}
+    volumes:
+      - "${ONLYOFFICE_LOG_PATH:-./onlyoffice-logs}:/var/log/onlyoffice"
+      - "${ONLYOFFICE_DATA_PATH:-./onlyoffice-data}:/var/www/onlyoffice/Data"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:80/healthcheck || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    networks:
+      - office
 
 networks:
-  Office:
+  office:
+    name: ${NETWORK_NAME:-Office}
     external: true

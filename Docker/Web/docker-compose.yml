@@ -1,9 +1,10 @@
-version: "3.9"
-
 services:
   nginx:
-    image: nginx:${NGINX_TAG:-latest}
+    image: nginx:${NGINX_TAG:-stable}
     container_name: ${NGINX_NAME:-nginx}
+    restart: unless-stopped
+    depends_on:
+      - app
     ports:
       - "${NGINX_PORT_HOST:-8080}:80"
     volumes:
@@ -13,10 +14,14 @@ services:
       - webnet
 
   app:
-    image: ${APP_IMAGE:-node:18}
+    image: ${APP_IMAGE:-node:24-alpine}
     container_name: ${APP_NAME:-webapp}
+    restart: unless-stopped
+    working_dir: /app
+    command: ["node", "${APP_ENTRYPOINT:-server.js}"]
     environment:
       - NODE_ENV=${NODE_ENV:-production}
+      - PORT=${APP_PORT:-3000}
     volumes:
       - "${APP_SRC:-./src}:/app"
     networks:

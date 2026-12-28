@@ -23,70 +23,55 @@ For more information on how to use Sonarr and its advanced features, you can ref
 
 ## 🐳 Docker Install
 
-If you would like to install this via docker I have a [template](https://github.com/Brandon-Roff/Boiler-Plates/blob/main/Docker/Media/Sonarr/docker-compose.yml) you can use that includes Permissions and healthcheck
-
-or to download do the following 
+This folder includes a [Docker Compose template](docker-compose.yml) with permissions and a healthcheck.
 
 ```bash
-sudo mkdir -p /srv/Media/Sonarr/data 
-
+sudo mkdir -p /srv/Media/Sonarr
 cd /srv/Media/Sonarr
-
-wget https://raw.githubusercontent.com/Brandon-Roff/Boiler-Plates/main/Docker/Media/Sonarr/docker-compose.yml
+wget https://raw.githubusercontent.com/Nerdy-Technician/Boiler-Plates/main/Docker/Media/Sonarr/docker-compose.yml
+nano docker-compose.yml
 ```
 
-then you want to said your vairables
-
-```bash
-sudo nano docker-compose.yml
-```
-or if you use vim
-
-```bash
-sudo vim docker-compose.yml
-```
-
-The docker compose file will look like below
+The template looks like this:
 
 ```yaml
-version: '3.9'
 services:
-    linuxserver:
-        image: ghcr.io/linuxserver/sonarr:latest
-        restart: always
-        volumes:
-            - './config:/config' # Point to config folder you may want a volume 
-            - '/Videos/TV-Shows:/tv' # Point to your Shows or media
-            - '/Downloads:/downloads' # Point to your Downloads
-            - '/Archive/Backup:/backup' # Point to your backup/Archive
-        environment:
-            - TZ=Europe/London #Set you TZ
-            - PGID=123 #your UUID
-            - PUID=254 #your GUID
-        ports:
-            - '8989:8989' #Change Left for host port change
-        container_name: Sonarr_TV # Docker Container Name
-        hostname: Sonarr_TV # Docker Hostname
-        healthcheck: # Docker Health check
-          test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8989/health"]
-          interval: 30s
-          timeout: 10s
-          retries: 5
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: Sonarr_TV
+    hostname: Sonarr_TV
+    restart: unless-stopped
+    environment:
+      - TZ=Europe/London # Your time zone
+      - PUID=1000 # Host user ID that owns the media (run `id -u`)
+      - PGID=1000 # Host group ID that owns the media (run `id -g`)
+    ports:
+      - "8989:8989" # Change the left side to use a different host port
+    volumes:
+      - ./config:/config # App config
+      - /Videos/TV-Shows:/tv # TV library
+      - /Downloads:/downloads # Download client folder
+      - /Archive/Backup:/backup # Backup / archive folder
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8989/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
 ```
 
-to find your id/gid of the user use the below command
+Find the user and group IDs that own your media with:
 
 ```bash
 id username
 ```
 
-After changing the values to match your layout you can run the container headless by running  (-d means detached)
+After adjusting the paths and IDs, start the container in the background:
 
 ```bash
-sudo docker-compose up -d 
+sudo docker compose up -d
 ```
 
-Also remeber to allow port through UFW
+If you use UFW, allow the web UI port:
 
 ```bash
 sudo ufw allow 8989/tcp

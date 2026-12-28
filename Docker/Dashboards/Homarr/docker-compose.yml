@@ -1,25 +1,20 @@
-#---------------------------------------------------------------------#
-#     Homarr - A simple, yet powerful dashboard for your server.     #
-#---------------------------------------------------------------------#
-version: '3'
-
+# Homarr - a simple, yet powerful dashboard for your server.
 services:
   homarr:
     container_name: Homarr-Dashboard
-    image: ghcr.io/homarr-labs/homarr:latest
+    image: ghcr.io/homarr-labs/homarr:${HOMARR_TAG:-latest}
     restart: unless-stopped
     volumes:
       - ./appdata:/appdata
-      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/run/docker.sock:/var/run/docker.sock:ro # Optional: lets Homarr show container status
     environment:
       - SECRET_ENCRYPTION_KEY=${SECRET_ENCRYPTION_KEY}
     ports:
       - "${HOMARR_PORT}:7575"
     networks:
       - homelab
-
     healthcheck:
-      test: "wget --no-verbose --tries=1 --spider ${HOMARR_URL}"
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:7575 || exit 1"]
       interval: 1m30s
       timeout: 10s
       retries: 3

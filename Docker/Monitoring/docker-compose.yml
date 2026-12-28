@@ -1,11 +1,11 @@
-version: "3.9"
-
 services:
   prometheus:
-    image: prom/prometheus:${PROMETHEUS_TAG:-latest}
+    image: prom/prometheus:${PROMETHEUS_TAG:-v3}
     container_name: ${PROMETHEUS_NAME:-prometheus}
+    restart: unless-stopped
     volumes:
-      - "${PROMETHEUS_CONF_PATH:-./prometheus.yml}:/etc/prometheus/prometheus.yml"
+      - "${PROMETHEUS_CONF_PATH:-./prometheus.yml}:/etc/prometheus/prometheus.yml:ro"
+      - "${PROMETHEUS_DATA_PATH:-./prometheus-data}:/prometheus"
     ports:
       - "${PROMETHEUS_PORT_HOST:-9090}:9090"
     networks:
@@ -14,6 +14,12 @@ services:
   grafana:
     image: grafana/grafana:${GRAFANA_TAG:-latest}
     container_name: ${GRAFANA_NAME:-grafana}
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
+    depends_on:
+      - prometheus
     ports:
       - "${GRAFANA_PORT_HOST:-3000}:3000"
     volumes:

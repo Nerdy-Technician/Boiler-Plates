@@ -10,11 +10,13 @@ Run the validation suite before opening a pull request:
 make validate
 ```
 
-The validator checks YAML syntax, Docker Compose config when Compose is installed, `.env.example` coverage, and template filename consistency.
+The validator checks YAML syntax, renders each Compose file when Compose is installed (warnings fail the check), checks `.env.example` coverage and filename consistency, and enforces the conventions in the [Docker template guide](Docker/README.md#conventions).
+
+CI also runs `yamllint`; run it locally with `make lint`.
 
 ## Template Guidelines
 
-- Prefer `.env.example` for configurable stacks.
+- Ship a `.env.example` with every stack.
 - Keep real secrets out of examples.
 - Use explicit comments for paths, ports, user IDs, and external networks.
 - Add healthchecks when the image includes `curl`, `wget`, or a native CLI.

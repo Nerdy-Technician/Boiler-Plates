@@ -1,4 +1,4 @@
-<p align="center"> <img src="/Images/Media/Radarr.png" alt="Sonarr Icon"></p>
+<p align="center"> <img src="/Images/Media/Radarr.png" alt="Radarr Icon"></p>
 
 
 # Radarr 🎥
@@ -23,70 +23,55 @@ For more information on how to use Radarr and its advanced features, you can ref
 
 ## 🐳 Docker Install
 
-If you would like to install this via docker I have a [template](https://github.com/Brandon-Roff/Boiler-Plates/blob/main/Docker/Media/Radarr/docker-compose.yml) you can use that includes Permissions and healthcheck
-
-or to download do the following 
+This folder includes a [Docker Compose template](docker-compose.yml) with permissions and a healthcheck.
 
 ```bash
-sudo mkdir -p /srv/Media/Radarr/data 
-
+sudo mkdir -p /srv/Media/Radarr
 cd /srv/Media/Radarr
-
-wget https://raw.githubusercontent.com/Brandon-Roff/Boiler-Plates/main/Docker/Media/Radarr/docker-compose.yml
+wget https://raw.githubusercontent.com/Nerdy-Technician/Boiler-Plates/main/Docker/Media/Radarr/docker-compose.yml
+nano docker-compose.yml
 ```
 
-then you want to said your vairables
-
-```bash
-sudo nano docker-compose.yml
-```
-or if you use vim
-
-```bash
-sudo vim docker-compose.yml
-```
-
-The docker compose file will look like below
+The template looks like this:
 
 ```yaml
-version: '3.9'
 services:
-    linuxserver:
-        image: lscr.io/linuxserver/radarr:latest
-        restart: always
-        volumes:
-            - './data:/config' # Point to config folder you may want a volume 
-            - '/Videos/Movies:/Movies' # Point to your Films or media
-            - '/Downloads:/downloads' # Point to your Downloads
-            - '/Archive/Backup:/backup' # Point to your backup/Archive
-        environment:
-            - TZ=Europe/London #Set you TZ
-            - PGID=123 #your UUID
-            - PUID=254 #your GUID
-        ports:
-            - '7878:7878' # Change Left for host port change
-        container_name: Radarr_Movies # Docker Container Name
-        hostname: Radarr_Movies # Docker Hostname
-        healthcheck: # Docker Health check
-          test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:7878/health"]
-          interval: 30s
-          timeout: 10s
-          retries: 5
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: Radarr_Movies
+    hostname: Radarr_Movies
+    restart: unless-stopped
+    environment:
+      - TZ=Europe/London # Your time zone
+      - PUID=1000 # Host user ID that owns the media (run `id -u`)
+      - PGID=1000 # Host group ID that owns the media (run `id -g`)
+    ports:
+      - "7878:7878" # Change the left side to use a different host port
+    volumes:
+      - ./config:/config # App config
+      - /Videos/Movies:/Movies # Films / movies library
+      - /Downloads:/downloads # Download client folder
+      - /Archive/Backup:/backup # Backup / archive folder
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:7878/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
 ```
 
-to find your id/gid of the user use the below command
+Find the user and group IDs that own your media with:
 
 ```bash
 id username
 ```
 
-After changing the values to match your layout you can run the container headless by running  (-d means detached)
+After adjusting the paths and IDs, start the container in the background:
 
 ```bash
-sudo docker-compose up -d 
+sudo docker compose up -d
 ```
 
-Also remeber to allow port through UFW
+If you use UFW, allow the web UI port:
 
 ```bash
 sudo ufw allow 7878/tcp

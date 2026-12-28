@@ -1,8 +1,6 @@
-version: "3.9"
-
 services:
   borgmatic:
-    image: b3vis/borgmatic:latest
+    image: b3vis/borgmatic:${BORGMATIC_TAG:-latest}
     container_name: borgmatic-backup
     restart: unless-stopped
     environment:

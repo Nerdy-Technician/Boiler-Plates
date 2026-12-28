@@ -5,7 +5,8 @@
 
 ### Welcome! This repository provides elegant, well-structured boilerplate code and configuration examples to jumpstart self-hosted, containerized, and service-managed environments.
 
-[![GPLv3 License](https://img.shields.io/badge/License-GPL%20v3-yellow.svg)](https://opensource.org/licenses/)
+[![GPLv3 License](https://img.shields.io/badge/License-GPL%20v3-yellow.svg)](LICENSE)
+[![Validate Templates](https://github.com/Nerdy-Technician/Boiler-Plates/actions/workflows/validate.yml/badge.svg)](https://github.com/Nerdy-Technician/Boiler-Plates/actions/workflows/validate.yml)
 
 <p align="center">
   <a href="https://discord.gg/FhwKMgupxB"><img src="https://raw.githubusercontent.com/Nerdy-Technician/NerdyStore/main/.github/discord-button.svg" alt="Join the Discord" height="56"></a>
@@ -36,87 +37,94 @@ Notes:
 - Copy `.env.example` to `.env` before starting stacks that include one.
 - Adjust paths, time zone, user IDs, passwords, and ports before exposing services.
 - Some stacks use an external Docker network; create it first or change the network name in `.env`.
+- Databases and admin UIs in the Database stack bind to `127.0.0.1` by default; set `BIND_ADDRESS` to expose them.
 - For older hosts, `docker-compose up -d` may be used instead of `docker compose up -d`.
 - Use the [Stack Catalog](STACKS.md) when deciding which template to start from.
 
 ## 📑 Table of Contents
-1. Boilerplate Index
-2. Media Stack (Docker)
-3. Selfhosted 365 (Docker)
-4. Additional Stacks
-5. Config Boilerplates
-6. Security & Hardening
-7. Roadmap
-8. Release Automation
-9. Contributing
-10. License & Optimizations
 
-# 1. Boilerplate Index
+1. [Media Stack](#1-media-stack)
+2. [Selfhosted 365](#2-selfhosted-365)
+3. [Additional Stacks](#3-additional-stacks)
+4. [Config Boilerplates](#4-config-boilerplates)
+5. [Security & Hardening](#5-security--hardening)
+6. [Validate Templates](#6-validate-templates)
+7. [Roadmap](#7-roadmap)
+8. [Release Automation](#8-release-automation)
+9. [Contributing](#9-contributing)
+10. [License](#10-license)
 
-### 2. Media Stack
+The [Stack Catalog](STACKS.md) lists every template with its path, env file, network and default port.
 
-| Program | Project URL | Docker-Compose 🐳 | Systemd | Standard Port |
-| :--: | :--: | :--: | :--: | :--: |
-| [Bazarr 🗚](Docker/Media/Bazarr/) | https://www.bazarr.media/ | `✅` | `❌` | 6767/tcp |
-| [Lidarr 🎵](Docker/Media/Lidarr/) | https://lidarr.audio/ | `✅` | `❌` | 8686/tcp |
-| [Prowlarr 🌐🔗](Docker/Media/Prowlarr) | https://prowlarr.com/ | `✅` | `❌` | 9696/tcp |
-| [Radarr 🎬](Docker/Media/Radarr/) | https://radarr.video/ | `✅` | `❌` | 7878/tcp |
-| [Sonarr 📺](Docker/Media/Sonarr/) | https://sonarr.tv/ | `✅` | `❌` | 8989/tcp |
-| [Transmission 🧲](Docker/Media/Transmission/docker-compose.yml) | https://transmissionbt.com/ | `✅` | `❌` | 9091/tcp |
-| [Podgrab 🎧](Docker/Media/PodGrab/docker-compose.yml) | https://github.com/akhilrex/podgrab | `✅` | `❌` | 8787/tcp |
+## 1. Media Stack
 
-Install them all with the MediaBox [Docker Compose Template](Docker/Media/docker-compose.yml).
+| Program | Project URL | Docker Compose 🐳 | Standard Port |
+| :--: | :--: | :--: | :--: |
+| [Bazarr 🗚](Docker/Media/Bazarr/) | https://www.bazarr.media/ | ✅ | 6767/tcp |
+| [Lidarr 🎵](Docker/Media/Lidarr/) | https://lidarr.audio/ | ✅ | 8686/tcp |
+| [Prowlarr 🌐](Docker/Media/Prowlarr/) | https://prowlarr.com/ | ✅ | 9696/tcp |
+| [Radarr 🎬](Docker/Media/Radarr/) | https://radarr.video/ | ✅ | 7878/tcp |
+| [Sonarr 📺](Docker/Media/Sonarr/) | https://sonarr.tv/ | ✅ | 8989/tcp |
+| [Transmission 🧲](Docker/Media/Transmission/) | https://transmissionbt.com/ | ✅ | 9091/tcp |
+| [PodGrab 🎧](Docker/Media/PodGrab/) | https://github.com/akhilrex/podgrab | ✅ | 8787/tcp |
 
-### 3. Selfhosted 365
+Install them all, plus Plex, Tautulli, Overseerr and more, with the MediaBox [Docker Compose template](Docker/Media/docker-compose.yml).
 
-| Program | Project URL | Docker-Compose 🐳 | Systemd | Standard Port |
-| :--: | :--: | :--: | :--: | :--: |
-| [Nextcloud](Docker/Selfhosted-365/Nextcloud) | https://nextcloud.com/ | `✅` | `❌` | 8080/tcp |
-| [OnlyOffice](Docker/Selfhosted-365/OnlyOffice) | https://www.onlyoffice.com/en/ | `✅` | `❌` | 8081/tcp |
-| [Draw.io](Docker/Selfhosted-365/Draw.io) | https://app.diagrams.net/ | `✅` | `❌` | 8082/tcp |
+## 2. Selfhosted 365
 
-### 4. Additional Stacks
+| Program | Project URL | Docker Compose 🐳 | Standard Port |
+| :--: | :--: | :--: | :--: |
+| [Nextcloud](Docker/Selfhosted-365/Nextcloud/) | https://nextcloud.com/ | ✅ | 8080/tcp |
+| [OnlyOffice](Docker/Selfhosted-365/OnlyOffice/) | https://www.onlyoffice.com/ | ✅ | 8081/tcp |
+| [Draw.io](Docker/Selfhosted-365/Draw.io/) | https://app.diagrams.net/ | ✅ | 8082/tcp |
+| [Paperless-ngx](Docker/Selfhosted-365/Paperless-ngx/) | https://docs.paperless-ngx.com/ | ✅ | 8010/tcp |
+
+Nextcloud, OnlyOffice and Draw.io share the external `Office` network: `docker network create Office`.
+
+## 3. Additional Stacks
 
 | Category | Path | Notes |
 | :-- | :-- | :-- |
-| Backup | `Docker/Backup/Borgmatic/docker-compose.yml` | Scheduled Borg/Borgmatic backup starter |
-| Database | `Docker/Database/docker-compose.yml` | Add Postgres / MySQL / Redis services |
-| Dashboards | `Docker/Dashboards/Homarr/docker-compose.yml` | Homarr dashboard starter |
-| Monitoring | `Docker/Monitoring/docker-compose.yml` | Prometheus + Grafana placeholder |
-| Uptime | `Docker/Monitoring/Uptime-Kuma/docker-compose.yml` | Uptime Kuma status and alerting |
-| Passwords | `Docker/Security/Vaultwarden/docker-compose.yml` | Vaultwarden password manager |
-| Documents | `Docker/Selfhosted-365/Paperless-ngx/docker-compose.yml` | Paperless-ngx document management |
-| Web | `Docker/Web/docker-compose.yml` | Generic reverse proxy starter |
+| Backup | [`Docker/Backup/Borgmatic/`](Docker/Backup/Borgmatic/) | Scheduled Borg/Borgmatic backups |
+| Database | [`Docker/Database/`](Docker/Database/) | Postgres, MariaDB, MySQL, MongoDB, Redis, InfluxDB, TimescaleDB + admin UIs |
+| Dashboards | [`Docker/Dashboards/Homarr/`](Docker/Dashboards/Homarr/) | Homarr dashboard |
+| Monitoring | [`Docker/Monitoring/`](Docker/Monitoring/) | Prometheus + Grafana starter |
+| Uptime | [`Docker/Monitoring/Uptime-Kuma/`](Docker/Monitoring/Uptime-Kuma/) | Uptime checks and status pages |
+| Passwords | [`Docker/Security/Vaultwarden/`](Docker/Security/Vaultwarden/) | Vaultwarden password manager |
+| Web | [`Docker/Web/`](Docker/Web/) | NGINX in front of a Node app |
 
-See the Docker-specific [template guide](Docker/README.md) for conventions and workflow notes.
+See the [Docker template guide](Docker/README.md) for conventions and workflow notes.
 
-### 5. Config Boilerplates
+## 4. Config Boilerplates
 
 | Type | Directory | Highlights |
 | :-- | :-- | :-- |
-| NGINX | `Configs/NGINX/` | Single-site, multi-site, security headers |
-| Apache | `Configs/Apache/` | VirtualHost examples + security |
-| Systemd | `Systemd/` | Manage docker compose projects & generic apps |
+| NGINX | [`Configs/NGINX/`](Configs/NGINX/) | Single-site, multi-site, security headers |
+| Apache | [`Configs/Apache/`](Configs/Apache/) | VirtualHost examples + security |
+| Systemd | [`Systemd/`](Systemd/) | Manage Docker Compose projects and generic apps |
 
-### 6. Security & Hardening
+## 5. Security & Hardening
 
 | Component | Path | Purpose |
 | :-- | :-- | :-- |
-| Fail2Ban | `Security/Fail2Ban/` | Intrusion prevention (SSH, NGINX, Transmission) |
-| Traefik Stack | `Docker/Security/docker-compose.yml` | Reverse proxy + TLS + dashboard |
-| Watchtower | `Docker/Security/docker-compose.yml` | Automated image updates |
-| Portainer | `Docker/Security/docker-compose.yml` | Container management UI |
-| UFW | `Security/UFW.md` | Host firewall baseline rules |
+| Traefik | [`Docker/Security/`](Docker/Security/) | Reverse proxy, automatic TLS, authenticated dashboard |
+| Watchtower | [`Docker/Security/`](Docker/Security/) | Scheduled image updates (maintained fork) |
+| Portainer | [`Docker/Security/`](Docker/Security/) | Container management UI over HTTPS |
+| Fail2Ban | [`Security/Fail2Ban/`](Security/Fail2Ban/) | Intrusion prevention (SSH, NGINX, Transmission) |
+| UFW | [`Security/UFW.md`](Security/UFW.md) | Host firewall baseline rules |
 
 Quick start (security stack):
+
 ```bash
 cd Docker/Security
+cp .env.example .env
+nano .env
 docker compose up -d
 ```
 
-Add labels to app containers for Traefik routing (see stack README). Apply Fail2Ban filters then restart service.
+To route an app through Traefik, attach it to the `proxy` network and add labels (see the [stack README](Docker/Security/README.md)). Apply Fail2Ban filters, then restart the service.
 
-## Validate Templates
+## 6. Validate Templates
 
 Run the full validation suite:
 
@@ -124,27 +132,20 @@ Run the full validation suite:
 make validate
 ```
 
-If Docker Compose is available and you want to run the Compose check directly:
+It checks YAML syntax, renders every Compose file (warnings count as failures), checks `.env.example` coverage, and enforces template conventions: no obsolete `version:` key, tagged images, and no inline secrets.
+
+Lint YAML style (needs `yamllint`):
 
 ```bash
-find Docker -name 'docker-compose.y*ml' -print0 \
-  | xargs -0 -I{} sh -c 'cd "$(dirname "$1")" && docker compose -f "$(basename "$1")" config --quiet' sh {}
-```
-
-For a syntax-only check with Python/PyYAML:
-
-```bash
-find Docker -name 'docker-compose.y*ml' -print0 \
-  | xargs -0 -I{} python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1])); print(sys.argv[1])' {}
+make lint
 ```
 
 ## 7. 🛤️ Roadmap
 
-- Expand Docker Compose templates (DB & Monitoring full stack)
-- Add Traefik reverse proxy examples
+- Expand Docker Compose templates (full Monitoring stack with exporters)
 - Add Kubernetes manifests
 - Add systemd timer examples
-- Provide SSL (LetsEncrypt) automation scripts
+- Provide SSL (Let's Encrypt) automation scripts
 
 ## 8. 🚀 Release Automation
 
@@ -163,12 +164,11 @@ Each release contains commit subjects since the last tag. Manual trigger availab
 1. Fork the repository
 2. Create a branch: `git checkout -b feat/my-feature`
 3. Commit using Conventional Commits (`feat:`, `fix:`, `docs:` etc.)
-4. Push and open a Pull Request
+4. Run `make validate`
+5. Push and open a Pull Request
 
-Please keep examples minimal and well-commented.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for template guidelines.
 
-## 10. License & Optimizations
+## 10. License
 
-GPLv3 — see badge above.
-
-Optimizations depend per project.
+GPLv3. See [LICENSE](LICENSE).

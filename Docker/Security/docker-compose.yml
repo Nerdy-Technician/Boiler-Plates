@@ -1,38 +1,95 @@
-version: '3.8'
-
 services:
+  # Read-only Docker API for Traefik so the internet-facing proxy never
+  # touches the raw socket.
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:${SOCKET_PROXY_TAG:-latest}
+    container_name: ${SOCKET_PROXY_NAME:-socket-proxy}
+    restart: unless-stopped
+    environment:
+      - CONTAINERS=1
+      - NETWORKS=1
+      - SERVICES=0
+      - TASKS=0
+      - POST=0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - socket-proxy
+
   traefik:
-    image: traefik:v3.0
+    image: traefik:${TRAEFIK_TAG:-v3}
+    container_name: ${TRAEFIK_NAME:-traefik}
+    restart: unless-stopped
+    depends_on:
+      - socket-proxy
+    # Static configuration lives here so values can come from .env.
     command:
       - "--api.dashboard=true"
-      - "--providers.docker=true"
+      - "--providers.docker.endpoint=tcp://socket-proxy:2375"
+      - "--providers.docker.exposedByDefault=false"
+      - "--providers.docker.network=${PROXY_NETWORK:-proxy}"
+      - "--providers.file.directory=/dynamic"
+      - "--providers.file.watch=true"
       - "--entrypoints.web.address=:80"
+      - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
+      - "--entrypoints.web.http.redirections.entryPoint.scheme=https"
       - "--entrypoints.websecure.address=:443"
+      - "--certificatesresolvers.letsencrypt.acme.email=${TRAEFIK_ACME_EMAIL}"
+      - "--certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json"
+      - "--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web"
     ports:
       - "80:80"
       - "443:443"
-      - "8080:8080" # dashboard
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ./traefik/traefik.yml:/traefik.yml:ro
       - ./traefik/dynamic:/dynamic:ro
-    restart: unless-stopped
+      - "${TRAEFIK_LETSENCRYPT_PATH:-./letsencrypt}:/letsencrypt"
+    labels:
+      # Dashboard is only reachable through Traefik itself, over HTTPS, behind basic auth.
+      - "traefik.enable=true"
+      - "traefik.http.routers.dashboard.rule=Host(`${TRAEFIK_DASHBOARD_HOST}`)"
+      - "traefik.http.routers.dashboard.entrypoints=websecure"
+      - "traefik.http.routers.dashboard.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.dashboard.service=api@internal"
+      - "traefik.http.routers.dashboard.middlewares=dashboard-auth,security-headers@file"
+      - "traefik.http.middlewares.dashboard-auth.basicauth.users=${TRAEFIK_DASHBOARD_AUTH}"
+    networks:
+      - socket-proxy
+      - proxy
 
   watchtower:
-    image: containrrr/watchtower:latest
-    command: --cleanup --interval 300
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
+    # containrrr/watchtower was archived in Dec 2025; this is the maintained community fork.
+    image: nickfedor/watchtower:${WATCHTOWER_TAG:-1}
+    container_name: ${WATCHTOWER_NAME:-watchtower}
     restart: unless-stopped
+    environment:
+      - TZ=${TZ:-Etc/UTC}
+      - WATCHTOWER_CLEANUP=true
+      - WATCHTOWER_SCHEDULE=${WATCHTOWER_SCHEDULE:-0 0 4 * * *}
+      # Set to true to only update containers labelled com.centurylinklabs.watchtower.enable=true
+      - WATCHTOWER_LABEL_ENABLE=${WATCHTOWER_LABEL_ENABLE:-false}
+    volumes:
+      # Watchtower must recreate containers, so it needs write access to the socket.
+      - /var/run/docker.sock:/var/run/docker.sock
 
   portainer:
-    image: portainer/portainer-ce:latest
+    image: portainer/portainer-ce:${PORTAINER_TAG:-lts}
+    container_name: ${PORTAINER_NAME:-portainer}
+    restart: unless-stopped
     ports:
-      - "9000:9000"
+      # HTTPS UI (self-signed by default). The plain-HTTP port 9000 is intentionally not published.
+      - "${PORTAINER_PORT_HOST:-9443}:9443"
     volumes:
+      # Portainer manages containers, so it needs write access to the socket.
       - /var/run/docker.sock:/var/run/docker.sock
       - portainer_data:/data
-    restart: unless-stopped
+    networks:
+      - proxy
+
+networks:
+  socket-proxy:
+    internal: true
+  proxy:
+    name: ${PROXY_NETWORK:-proxy}
 
 volumes:
   portainer_data:

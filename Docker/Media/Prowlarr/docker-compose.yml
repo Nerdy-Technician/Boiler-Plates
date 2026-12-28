@@ -1,21 +1,20 @@
-version: '3.9'
 services:
-    linuxserver:
-        image: lscr.io/linuxserver/prowlarr:latest
-        restart: always
-        volumes:
-            - './config:/config' # Point to config folder you may want a volume 
-            - '/Archive/Backup:/backup' # Point to your backup/Archive
-        environment:
-            - TZ=Europe/London #Set you TZ
-            - PGID=123 #your UUID
-            - PUID=254 #your GUID
-        ports:
-            - '9696:9696' # Change Left for host port change
-        container_name: Prowlarr_Indexers # Docker Container Name
-        hostname: Prowlarr_Indexers # Docker Hostname
-        healthcheck: # Docker Health check
-          test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:9696/health"]
-          interval: 30s
-          timeout: 10s
-          retries: 5
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: Prowlarr_Indexers
+    hostname: Prowlarr_Indexers
+    restart: unless-stopped
+    environment:
+      - TZ=Europe/London # Your time zone
+      - PUID=1000 # Host user ID that owns the media (run `id -u`)
+      - PGID=1000 # Host group ID that owns the media (run `id -g`)
+    ports:
+      - "9696:9696" # Change the left side to use a different host port
+    volumes:
+      - ./config:/config # App config
+      - /Archive/Backup:/backup # Backup / archive folder
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:9696/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
